@@ -1,23 +1,17 @@
 if Enum.all?([Absinthe, Plug], &Code.ensure_loaded?/1) do
   defmodule EhealthLogger.Absinthe.Metadata do
     @moduledoc """
-    Provides functions to collect GraphQL request metadata from `Absinthe.Blueprint` structure.
+    Collects the name and variables of executed GraphQL operations from `Absinthe.Blueprint`,
+    for `EhealthLogger.Plug` to log them:
 
-    ## Usage:
+        plug Absinthe.Plug,
+          schema: MyApp.Schema,
+          before_send: {EhealthLogger.Absinthe.Metadata, :put}
 
-      plug Absinthe.Plug,
-        schema: MyApp.Schema,
-        before_send: {EhealthLogger.Absinthe.Metadata, :put}
+    The collected metadata can also be read with `get/1`:
 
-      plug :my_plug
-
-      def my_plug(conn, _opts) do
-        metadata = EhealthLogger.Absinthe.Metadata.get(conn)
-        # %{operation_name: "FooQuery", variables: %{bar: "baz"}}
-
-        conn
-      end
-
+        EhealthLogger.Absinthe.Metadata.get(conn)
+        #=> [%{operation_name: "FooQuery", variables: %{"bar" => "baz"}}]
     """
 
     import Absinthe.Blueprint, only: [current_operation: 1]
@@ -51,10 +45,10 @@ if Enum.all?([Absinthe, Plug], &Code.ensure_loaded?/1) do
 
     def put(conn, _), do: conn
 
-    @spec get(Plug.Conn.t()) :: map | nil
+    @spec get(Plug.Conn.t()) :: [map] | nil
     def get(conn), do: conn.private[@conn_key]
 
-    @spec filter_variables([map, ...] | map, [binary]) :: map
+    @spec filter_variables([map] | map, [binary]) :: [map] | map
     def filter_variables(metadata, include_variables)
 
     def filter_variables(metadata, include_variables) when is_list(metadata) do
